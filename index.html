@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <!-- 手機全螢幕視口與防誤觸雙擊縮放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>守護者聯盟：溫暖社區大冒險</title>
+
+    <!-- PWA 與手機主畫面 App 專屬設定 -->
+    <meta name="application-name" content="防暴大冒險">
+    <meta name="apple-mobile-web-app-title" content="防暴大冒險">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#FFF9F2">
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- 動態生成的 App 桌面圖示與 Web App Manifest 佔位 -->
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
+    <link id="favicon-link" rel="icon" type="image/png" href="">
+    <link id="pwa-manifest-link" rel="manifest" href="">
+
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts 思源黑體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        html, body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #FFF9F2;
+            background-image: radial-gradient(circle at 15% 15%, #FFEDD5 0%, transparent 45%),
+                              radial-gradient(circle at 85% 85%, #CCFBF1 0%, transparent 45%);
+            color: #1F2937;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .selectable-text {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* 頂部與底部安全邊距 */
+        .safe-top-pad {
+            padding-top: max(0.5rem, var(--safe-top));
+        }
+
+        .main-bottom-space {
+            padding-bottom: calc(4.75rem + var(--safe-bottom));
+        }
+
+        .safe-footer-dock {
+            padding-bottom: max(0.5rem, var(--safe-bottom));
+        }
+
+        .modal-safe-pad {
+            padding-bottom: max(1.25rem, var(--safe-bottom));
+        }
+
+        /* 溫暖卡片質感 */
+        .warm-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border: 2px solid #FED7AA;
+            box-shadow: 0 10px 26px -6px rgba(234, 88, 12, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+        }
+
+        /* 拇指友善立體按鈕 */
+        .cta-btn {
+            min-height: 54px;
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+            box-shadow: 0 4px 0 rgba(154, 52, 18, 0.25);
+        }
+        .cta-btn:active:not(:disabled) {
+            transform: translateY(2px) scale(0.985);
+            box-shadow: 0 1px 0 rgba(154, 52, 18, 0.2);
+        }
+
+        /* 選項大按鈕（最小高度 58px） */
+        .choice-btn {
+            min-height: 58px;
+            transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+            border: 2px solid #E5E7EB;
+        }
+        @media (hover: hover) {
+            .choice-btn:hover {
+                border-color: #EA580C;
+                background-color: #FFF7ED;
+            }
+        }
+        .choice-btn:active {
+            transform: scale(0.985);
+            border-color: #EA580C;
+            background-color: #FFEDD5;
+        }
+
+        /* 動畫效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.28s ease-out forwards;
+        }
+
+        @keyframes sheetUp {
+            from { opacity: 0; transform: translateY(100%); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-sheet-up {
+            animation: sheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between selection:bg-orange-200 selection:text-orange-900">
+
+    <!-- ==================== 精簡頂部狀態列 ==================== -->
+    <header class="w-full bg-white/90 backdrop-blur-md border-b border-orange-200/80 sticky top-0 z-30 safe-top-pad">
+        <div class="max-w-xl mx-auto px-3.5 py-1.5 flex items-center justify-between gap-2">
+            <!-- 盾牌愛心徽章與 App 名稱 -->
+            <button type="button" onclick="confirmReturnHome()" class="flex items-center gap-2 text-left active:opacity-75 py-0.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-xs shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M12 13.5c-1.8-1.4-3-2.5-3-3.8a1.8 1.8 0 0 1 3-1.3 1.8 1.8 0 0 1 3 1.3c0 1.3-1.2 2.4-3 3.8z" fill="currentColor" stroke="none"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="font-black text-gray-900 text-sm sm:text-base leading-tight">防暴大冒險</div>
+                    <div class="text-[10px] text-orange-700 font-bold leading-none">守護者聯盟</div>
+                </div>
+            </button>
+
+            <!-- 右側：闖關積分徽章 + 音效開關 -->
+            <div class="flex items-center gap-2">
+                <div id="header-score-pill" class="hidden items-center gap-1 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full text-xs font-black text-orange-800">
+                    <span>❤️</span>
+                    <span id="score-display" class="text-orange-600 text-sm">0</span>
+                </div>
+
+                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" aria-label="切換音效" class="min-w-[40px] min-h-[40px] px-2.5 rounded-xl bg-gray-100 active:bg-orange-100 text-gray-700 flex items-center justify-center gap-1 text-xs font-bold">
+                    <span id="sound-icon" class="text-base">🔊</span>
+                    <span class="hidden sm:inline" id="sound-label">音效開</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 主要內容區 ==================== -->
+    <main class="flex-grow w-full max-w-xl mx-auto px-3.5 sm:px-5 pt-2.5 sm:pt-4 main-bottom-space flex flex-col justify-center">
+
+        <!-- ==================== 畫面 1：單屏精簡首頁（無頂部干擾橫幅，安裝鈕置於最下方） ==================== -->
+        <section id="screen-start" class="animate-fade-in">
+            <div class="warm-card rounded-3xl p-4 sm:p-6 text-center">
+                <!-- 溫暖盾牌愛心主徽章 + 標題 -->
+                <div class="flex flex-col items-center mb-3">
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-100 border-2 border-orange-300 flex items-center justify-center shadow-xs mb-2">
+                        <svg class="w-9 h-9 sm:w-10 sm:h-10 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#FFF7ED"/>
+                            <path d="M12 14.2c-2.2-1.7-3.6-3-3.6-4.5a2.1 2.1 0 0 1 3.6-1.5 2.1 2.1 0 0 1 3.6 1.5c0 1.5-1.4 2.8-3.6 4.5z" fill="#EA580C" stroke="none"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-snug">
+                        守護者聯盟：溫暖社區大冒險
+                    </h1>
+                    <p class="text-xs sm:text-sm text-gray-600 font-medium mt-1">
+                        全年齡防暴情境闖關・選一位守護者出發吧！
+                    </p>
+                </div>
+
+                <!-- 2x2 四大守護者角色網格 -->
+                <div class="mb-3.5 text-left">
+                    <div id="character-grid" class="grid grid-cols-2 gap-2.5">
+                        <!-- 由 JS 動態產生 4 個角色卡片 -->
+                    </div>
+                </div>
+
+                <!-- 主要行動按鈕：開始冒險 -->
+                <button type="button" id="start-game-btn" onclick="startGame()" class="cta-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 active:from-orange-700 active:to-amber-600 text-white font-black text-base sm:text-lg tracking-wide flex items-center justify-center gap-2">
+                    <span>🚀 開始冒險</span>
+                </button>
+
+                <!-- 首頁畫面最下方：醒目的「📲 一鍵加入手機桌面（安裝 App）」按鈕 -->
+                <div id="home-install-wrapper" class="mt-2.5 pt-2.5 border-t border-orange-100">
+                    <button type="button" id="home-install-btn" onclick="triggerOneClickInstall()" class="w-full min-h-[48px] py-2.5 px-4 rounded-2xl bg-teal-50 active:bg-teal-100 border-2 border-teal-500/70 text-teal-900 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors shadow-2xs">
+                        <span>📲 一鍵加入手機桌面（安裝 App）</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 畫面 2：社區情境冒險關卡 ==================== -->
+        <section id="screen-game" class="hidden animate-fade-in">
+            <!-- 關卡進度條 -->
+            <div class="bg-white/95 rounded-2xl p-3 mb-3 border border-orange-200/80 shadow-2xs">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="player-badge-avatar" class="text-lg bg-orange-100 w-8 h-8 rounded-xl flex items-center justify-center shrink-0">🏠</span>
+                        <div class="truncate">
+                            <span id="player-badge-name" class="font-black text-gray-800 text-xs sm:text-sm">熱心鄰居</span>
+                            <span id="stage-category" class="ml-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">身體界線</span>
+                        </div>
+                    </div>
+                    <div class="text-xs sm:text-sm font-black text-gray-600 shrink-0">
+                        第 <span id="current-q-num" class="text-orange-600 text-base">1</span> / <span id="total-q-num">10</span> 關
+                    </div>
+                </div>
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden p-0.5">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-teal-500 rounded-full transition-all duration-300" style="width: 10%;"></div>
+                </div>
+            </div>
+
+            <!-- 情境卡片 -->
+            <div class="warm-card rounded-3xl p-4 sm:p-6">
+                <!-- 地點與標題橫幅 -->
+                <div class="rounded-2xl p-3.5 mb-3.5 flex items-center gap-3 bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200/70">
+                    <div id="scene-illustration" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-3xl sm:text-4xl shrink-0 border border-orange-100">
+                        🧸
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="inline-flex items-center gap-1 text-[11px] font-bold text-orange-800 bg-orange-200/70 px-2 py-0.5 rounded-full mb-1">
+                            <span>📍</span>
+                            <span id="scene-location" class="truncate">社區活動中心</span>
+                        </div>
+                        <h2 id="scene-title" class="text-base sm:text-lg font-black text-gray-900 leading-snug">
+                            關卡標題
+                        </h2>
+                    </div>
+                </div>
+
+                <!-- 情境故事內容 -->
+                <div class="bg-slate-50/95 rounded-2xl p-3.5 sm:p-4 mb-4 border-l-4 border-teal-600 selectable-text">
+                    <p id="scene-story" class="text-gray-800 text-[15px] sm:text-base leading-relaxed font-medium">
+                        故事載入中...
+                    </p>
+                    <div class="mt-2.5 pt-2 border-t border-slate-200/80 flex items-start gap-1.5 text-xs sm:text-sm text-teal-800">
+                        <span class="shrink-0">💭</span>
+                        <p id="player-thought" class="font-bold leading-snug">這時候該怎麼做才好呢？</p>
+                    </div>
+                </div>
+
+                <!-- 3 個拇指友善選項按鈕（最小高度 58px） -->
+                <div id="options-container" class="space-y-2.5">
+                    <!-- 由 JS 動態生成選項 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 畫面 3：結算與榮譽勳章畫面 ==================== -->
+        <section id="screen-result" class="hidden animate-fade-in">
+            <div class="warm-card rounded-3xl p-5 sm:p-7 text-center">
+                <div class="inline-block bg-teal-100 text-teal-800 font-bold text-xs px-3.5 py-1 rounded-full mb-2.5">
+                    🎉 社區巡守任務完成！
+                </div>
+
+                <div id="result-medal-icon" class="w-20 h-20 mx-auto mb-2.5 rounded-full bg-gradient-to-br from-amber-200 via-yellow-100 to-orange-200 border-4 border-orange-400 flex items-center justify-center text-4xl shadow-md">
+                    🏆
+                </div>
+
+                <div class="text-xs font-bold text-gray-500">恭喜獲得守護者稱號</div>
+                <h2 id="result-title" class="text-2xl sm:text-3xl font-black text-orange-600 mb-3">
+                    社區守護神
+                </h2>
+
+                <!-- 分數與一次答對率 -->
+                <div class="grid grid-cols-2 gap-3 bg-orange-50 border border-orange-200 rounded-2xl p-3 mb-3.5">
+                    <div>
+                        <div class="text-xs text-gray-500 font-bold">累積守護力</div>
+                        <div class="text-2xl font-black text-orange-600"><span id="final-score">100</span> <span class="text-xs text-gray-600">分</span></div>
+                    </div>
+                    <div class="border-l border-orange-200">
+                        <div class="text-xs text-gray-500 font-bold">一次答對率</div>
+                        <div class="text-2xl font-black text-teal-600"><span id="first-try-rate">100%</span></div>
+                    </div>
+                </div>
+
+                <p id="result-message" class="text-gray-700 text-xs sm:text-sm leading-relaxed mb-4">
+                    你擁有敏銳的觀察力與溫暖的同理心！
+                </p>
+
+                <!-- 113 / 110 守護核心提醒 -->
+                <div class="bg-teal-50/95 border border-teal-200 rounded-2xl p-3.5 mb-4 text-left">
+                    <h3 class="font-black text-teal-900 text-xs sm:text-sm mb-1.5">🛡️ 守護社區關鍵行動</h3>
+                    <ul class="space-y-1.5 text-xs text-teal-800 leading-relaxed">
+                        <li>• <strong>身體自主權：</strong>任何讓人不舒服的觸碰，都可以勇敢說「不」。</li>
+                        <li>• <strong>暴力零容忍：</strong>肢體傷害、言語羞辱、精神冷暴力與經濟控制都是家暴。</li>
+                        <li>• <strong>及時求助通報：</strong>遭遇或發現疑似家暴／性侵害，請立即撥打 <strong>113 保護專線</strong> 或 <strong>110 報警專線</strong>。</li>
+                    </ul>
+                </div>
+
+                <!-- 分享成績、分享連結與重玩按鈕 -->
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="copyScoreSummary()" class="cta-btn px-3 py-3 rounded-2xl bg-teal-600 active:bg-teal-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                            <span>📋 一鍵複製成績</span>
+                        </button>
+                        <button type="button" onclick="shareGameLink()" class="cta-btn px-3 py-3 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 active:from-orange-700 active:to-amber-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                            <span>🔗 分享遊戲連結</span>
+                        </button>
+                    </div>
+                    <button type="button" onclick="restartGame()" class="w-full min-h-[48px] py-2.5 rounded-2xl bg-orange-100 active:bg-orange-200 text-orange-900 border border-orange-300 font-black text-sm flex items-center justify-center gap-1.5">
+                        <span>🔄 再玩一次挑戰滿分</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 底部常駐安全邊距緊急求助列 ==================== -->
+    <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-orange-200/90 shadow-[0_-4px_14px_rgba(0,0,0,0.05)] safe-footer-dock">
+        <div class="max-w-xl mx-auto px-3.5 pt-1.5 flex items-center justify-between gap-2">
+            <div class="hidden sm:block text-xs text-gray-600 leading-tight">
+                <div class="font-black text-gray-800">需要協助嗎？你並不孤單</div>
+                <div>24小時免費保密諮詢與救援</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex">
+                <button type="button" onclick="promptCall('113', '113 保護專線', '24小時免付費家庭暴力、性侵害及兒少保護諮詢通報專線。')" class="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-rose-600 active:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs">
+                    <span class="text-sm">📞</span>
+                    <div class="text-left leading-tight">
+                        <div class="font-black">113 保護專線</div>
+                        <div class="text-[10px] opacity-90">24H免費諮詢</div>
+                    </div>
+                </button>
+                <button type="button" onclick="promptCall('110', '110 報警專線', '若現場有緊急人身危險或暴力正在發生，請立即撥打 110 請求警方救援。')" class="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-orange-600 active:bg-orange-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs">
+                    <span class="text-sm">🚨</span>
+                    <div class="text-left leading-tight">
+                        <div class="font-black">110 報警專線</div>
+                        <div class="text-[10px] opacity-90">緊急危險救援</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== 底部抽屜：答題暖心解析彈窗 ==================== -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-t-2 sm:border-2 border-orange-200 animate-sheet-up modal-safe-pad max-h-[88dvh] overflow-y-auto">
+            <div class="w-10 h-1.5 bg-gray-200 rounded-full mx-auto mb-3 sm:hidden"></div>
+
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modal-icon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+                    🌟
+                </div>
+                <div>
+                    <span id="modal-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full">守護成功！</span>
+                    <h3 id="modal-title" class="text-lg sm:text-xl font-black text-gray-900 mt-0.5 leading-snug">
+                        解析標題
+                    </h3>
+                </div>
+            </div>
+
+            <div id="modal-body-box" class="rounded-2xl p-4 mb-4 text-sm leading-relaxed">
+                <p id="modal-explanation" class="text-gray-800 font-medium mb-2.5">
+                    詳細解析內容...
+                </p>
+                <div class="bg-white/90 rounded-xl p-3 border border-black/5 flex items-start gap-2 text-xs sm:text-sm">
+                    <span class="text-base shrink-0">💡</span>
+                    <div>
+                        <strong class="text-gray-900">守護小錦囊：</strong>
+                        <span id="modal-tip" class="text-gray-700">防暴知識補充</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="modal-actions" class="flex flex-col sm:flex-row gap-2.5">
+                <!-- 由 JS 動態生成操作按鈕 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 底部抽屜：一鍵加入手機桌面引導彈窗 ==================== -->
+    <div id="install-guide-modal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-t-2 sm:border-2 border-teal-200 animate-sheet-up modal-safe-pad max-h-[90dvh] overflow-y-auto">
+            <div class="w-10 h-1.5 bg-gray-200 rounded-full mx-auto mb-3 sm:hidden"></div>
+
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-xl bg-teal-100 flex items-center justify-center text-xl">📲</span>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-black text-gray-900">將「防暴大冒險」加入桌面</h3>
+                        <p class="text-xs text-teal-700 font-bold">免下載商店 App・桌面一鍵開啟</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallGuide()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+
+            <!-- LINE / FB / IG 內建瀏覽器偵測提醒 -->
+            <div id="inapp-browser-alert" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-3.5 mb-3.5 space-y-2">
+                <div class="flex items-center gap-1.5 text-rose-800 font-black text-xs sm:text-sm">
+                    <span>⚠️</span>
+                    <span>偵測到您正使用 LINE 或社群內建瀏覽器</span>
+                </div>
+                <p class="text-xs text-rose-900 leading-relaxed">
+                    LINE 內建瀏覽器會限制加入桌面功能！請點右上或右下角的 <strong>「⋮ / 分享」</strong> 選擇 <strong>「在預設瀏覽器開啟 (Safari / Chrome)」</strong>，或點下方複製網址貼到瀏覽器開啟：
+                </p>
+                <button type="button" onclick="copyGameUrlForInstall()" class="w-full min-h-[44px] py-2.5 rounded-xl bg-rose-600 active:bg-rose-700 text-white font-black text-xs flex items-center justify-center gap-1.5">
+                    <span>📋 複製遊戲網址（貼到 Safari / Chrome）</span>
+                </button>
+            </div>
+
+            <!-- iPhone Safari 兩步驟教學 -->
+            <div id="ios-install-steps" class="bg-orange-50 border border-orange-200 rounded-2xl p-3.5 mb-3 text-xs space-y-2">
+                <div class="font-black text-orange-900 flex items-center justify-between">
+                    <span>🍎 iPhone / iPad (Safari 瀏覽器)</span>
+                    <span class="bg-orange-200/80 text-orange-900 px-2 py-0.5 rounded-full text-[10px]">2 步驟完成</span>
+                </div>
+                <div class="flex items-start gap-2 text-gray-700">
+                    <span class="w-5 h-5 rounded-full bg-orange-600 text-white font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <p class="leading-relaxed">
+                        點擊 Safari 下方工具列中間的 <strong>「分享」按鈕</strong>
+                        <span class="inline-flex items-center justify-center w-5 h-5 bg-white border border-gray-300 rounded align-middle mx-0.5 text-blue-600">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                                <polyline points="16 6 12 2 8 6"/>
+                                <line x1="12" y1="2" x2="12" y2="15"/>
+                            </svg>
+                        </span>
+                    </p>
+                </div>
+                <div class="flex items-start gap-2 text-gray-700">
+                    <span class="w-5 h-5 rounded-full bg-orange-600 text-white font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <p class="leading-relaxed">
+                        往下滑選單點擊 <strong>「➕ 加入主畫面」</strong>，再按右上角 <strong>「新增」</strong> 即可！
+                    </p>
+                </div>
+            </div>
+
+            <!-- Android Chrome 兩步驟教學 -->
+            <div id="android-install-steps" class="bg-teal-50 border border-teal-200 rounded-2xl p-3.5 mb-4 text-xs space-y-2">
+                <div class="font-black text-teal-900 flex items-center justify-between">
+                    <span>🤖 Android 手機 (Chrome 瀏覽器)</span>
+                    <span class="bg-teal-200/80 text-teal-900 px-2 py-0.5 rounded-full text-[10px]">2 步驟完成</span>
+                </div>
+                <div class="flex items-start gap-2 text-gray-700">
+                    <span class="w-5 h-5 rounded-full bg-teal-600 text-white font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <p class="leading-relaxed">點擊瀏覽器右上角的 <strong>「⋮」選單圖示</strong>。</p>
+                </div>
+                <div class="flex items-start gap-2 text-gray-700">
+                    <span class="w-5 h-5 rounded-full bg-teal-600 text-white font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <p class="leading-relaxed">選擇 <strong>「加到主畫面」</strong> 或 <strong>「安裝應用程式」</strong> 即可完成！</p>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeInstallGuide()" class="cta-btn w-full py-3 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 text-white font-black text-sm sm:text-base">
+                我知道了 👍
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 撥打專線確認對話框（防止誤觸撥號） ==================== -->
+    <div id="call-confirm-modal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 text-center shadow-xl border-2 border-rose-200 animate-fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-2.5">📞</div>
+            <h3 id="call-modal-title" class="text-lg font-black text-gray-900 mb-1.5">撥打 113 保護專線</h3>
+            <p id="call-modal-desc" class="text-xs sm:text-sm text-gray-600 mb-4 leading-relaxed">24小時免付費諮詢通報專線。</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeCallModal()" class="min-h-[46px] rounded-2xl bg-gray-100 active:bg-gray-200 text-gray-700 font-bold text-sm">取消</button>
+                <a id="call-modal-link" href="tel:113" onclick="closeCallModal()" class="min-h-[46px] rounded-2xl bg-rose-600 active:bg-rose-700 text-white font-black text-sm flex items-center justify-center shadow-xs">
+                    立即撥號
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 返回首頁確認對話框 ==================== -->
+    <div id="confirm-home-modal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 text-center shadow-xl border border-orange-200 animate-fade-in">
+            <div class="text-3xl mb-2">🏠</div>
+            <h3 class="text-base sm:text-lg font-black text-gray-900 mb-1">要返回首頁嗎？</h3>
+            <p class="text-xs sm:text-sm text-gray-600 mb-4">目前的闖關進度將會重置，確定要回到角色選擇畫面嗎？</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeConfirmHome()" class="min-h-[46px] rounded-2xl bg-gray-100 active:bg-gray-200 text-gray-700 font-bold text-sm">繼續闖關</button>
+                <button type="button" onclick="goHomeConfirmed()" class="min-h-[46px] rounded-2xl bg-orange-600 active:bg-orange-700 text-white font-black text-sm">返回首頁</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 輕量提示 Toast ==================== -->
+    <div id="toast-msg" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 max-w-[92vw] text-center">
+        <span>✅</span>
+        <span id="toast-text">已複製到剪貼簿！</span>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. 一鍵加入手機桌面 (PWA Manifest + Canvas 盾牌愛心圖示 + 原生/引導安裝)
+           ========================================================================== */
+        let deferredInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const installBtn = document.getElementById('home-install-btn');
+            if (installBtn) {
+                installBtn.innerHTML = '<span>⚡ 一鍵加入手機桌面（立即安裝 App）</span>';
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            triggerHaptic('success');
+            playTone('win');
+            showToast('🎉 「防暴大冒險」已成功加入手機桌面！');
+            hideHomeInstallButton();
+        });
+
+        function hideHomeInstallButton() {
+            const wrapper = document.getElementById('home-install-wrapper');
+            if (wrapper) wrapper.classList.add('hidden');
+        }
+
+        function detectBrowserEnvironment() {
+            const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+            const isInApp = /Line|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua);
+            const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(ua);
+            return { isInApp, isIOS, isAndroid };
+        }
+
+        async function triggerOneClickInstall() {
+            triggerHaptic('light');
+            playTone('click');
+
+            // Android Chrome/Edge 若支援原生一鍵安裝，直接彈出系統確認視窗
+            if (deferredInstallPrompt) {
+                try {
+                    deferredInstallPrompt.prompt();
+                    const { outcome } = await deferredInstallPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        showToast('正在為您建立「防暴大冒險」桌面圖示...');
+                        hideHomeInstallButton();
+                    }
+                    deferredInstallPrompt = null;
+                    return;
+                } catch (err) {
+                    // 失敗時自動改開圖解引導彈窗
+                }
+            }
+
+            // iOS Safari 或 LINE 等內建瀏覽器開啟圖解引導彈窗
+            document.getElementById('install-guide-modal').classList.remove('hidden');
+        }
+
+        function closeInstallGuide() {
+            triggerHaptic('light');
+            playTone('click');
+            document.getElementById('install-guide-modal').classList.add('hidden');
+        }
+
+        function copyGameUrlForInstall() {
+            triggerHaptic('light');
+            playTone('click');
+            fallbackCopyText(window.location.href, '已複製網址！請開啟 Safari 或 Chrome 貼上網址即可加入桌面！');
+        }
+
+        function setupMobilePWA() {
+            try {
+                // 動態繪製 512x512 高解析度 App 圖示（暖橘盾牌愛心 + 「防暴」徽章）
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                if (ctx) {
+                    const grad = ctx.createLinearGradient(0, 0, 512, 512);
+                    grad.addColorStop(0, '#EA580C');
+                    grad.addColorStop(1, '#F59E0B');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, 512, 512);
+
+                    // 柔和光暈圓
+                    ctx.beginPath();
+                    ctx.arc(256, 240, 195, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 249, 242, 0.2)';
+                    ctx.fill();
+
+                    // 白色守護盾牌
+                    ctx.beginPath();
+                    ctx.moveTo(256, 86);
+                    ctx.lineTo(380, 134);
+                    ctx.lineTo(380, 232);
+                    ctx.quadraticCurveTo(380, 326, 256, 378);
+                    ctx.quadraticCurveTo(132, 326, 132, 232);
+                    ctx.lineTo(132, 134);
+                    ctx.closePath();
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.shadowColor = 'rgba(0,0,0,0.18)';
+                    ctx.shadowBlur = 18;
+                    ctx.shadowOffsetY = 6;
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+
+                    // 盾牌中央珊瑚橘愛心
+                    ctx.fillStyle = '#EA580C';
+                    ctx.beginPath();
+                    const topCurve = 30;
+                    ctx.moveTo(256, 198);
+                    ctx.bezierCurveTo(256, 198 - topCurve, 198, 198 - topCurve, 198, 236);
+                    ctx.bezierCurveTo(198, 274, 256, 304, 256, 320);
+                    ctx.bezierCurveTo(256, 304, 314, 274, 314, 236);
+                    ctx.bezierCurveTo(314, 198 - topCurve, 256, 198 - topCurve, 256, 198);
+                    ctx.fill();
+
+                    // 底部「防暴」青綠色徽章膠囊
+                    ctx.fillStyle = '#0D9488';
+                    ctx.beginPath();
+                    ctx.roundRect(156, 392, 200, 64, 32);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = '900 38px "Noto Sans TC", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('防暴', 256, 426);
+
+                    const iconDataUrl = canvas.toDataURL('image/png');
+                    document.getElementById('apple-touch-icon-link').href = iconDataUrl;
+                    document.getElementById('favicon-link').href = iconDataUrl;
+
+                    const manifest = {
+                        name: '防暴大冒險',
+                        short_name: '防暴大冒險',
+                        start_url: window.location.href,
+                        display: 'standalone',
+                        orientation: 'portrait',
+                        background_color: '#FFF9F2',
+                        theme_color: '#FFF9F2',
+                        icons: [
+                            {
+                                src: iconDataUrl,
+                                sizes: '512x512',
+                                type: 'image/png',
+                                purpose: 'any maskable'
+                            }
+                        ]
+                    };
+                    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    document.getElementById('pwa-manifest-link').href = URL.createObjectURL(manifestBlob);
+                }
+            } catch (e) {
+                // 忽略沙盒限制
+            }
+
+            const { isInApp, isIOS, isAndroid } = detectBrowserEnvironment();
+            if (isInApp) {
+                document.getElementById('inapp-browser-alert').classList.remove('hidden');
+            }
+            if (isIOS) {
+                document.getElementById('android-install-steps').classList.add('opacity-70');
+            } else if (isAndroid) {
+                document.getElementById('ios-install-steps').classList.add('opacity-70');
+            }
+
+            // 若已在獨立桌面 App 模式 (standalone) 下開啟，自動隱藏安裝按鈕
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                hideHomeInstallButton();
+            }
+        }
+
+        /* ==========================================================================
+           2. 手機震動回饋 (Haptic) 與 Web Audio 輕音效
+           ========================================================================== */
+        function triggerHaptic(type) {
+            try {
+                if (!('vibrate' in navigator)) return;
+                if (type === 'light') navigator.vibrate(15);
+                else if (type === 'success') navigator.vibrate([30, 45, 55]);
+                else if (type === 'gentle') navigator.vibrate([55]);
+            } catch (e) {}
+        }
+
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) audioCtx = new AudioContext();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(660, now + 0.07);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'correct') {
+                    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        g.gain.setValueAtTime(0.13, now + idx * 0.08);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.start(now + idx * 0.08);
+                        o.stop(now + idx * 0.08 + 0.3);
+                    });
+                } else if (type === 'gentle') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(392, now);
+                    osc.frequency.linearRampToValueAtTime(349.23, now + 0.2);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.11);
+                        g.gain.setValueAtTime(0.15, now + idx * 0.11);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.4);
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.start(now + idx * 0.11);
+                        o.stop(now + idx * 0.11 + 0.4);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            triggerHaptic('light');
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            const label = document.getElementById('sound-label');
+            if (label) label.textContent = soundEnabled ? '音效開' : '靜音';
+            if (soundEnabled) playTone('click');
+        }
+
+        /* ==========================================================================
+           3. 四大守護者角色與 10 個社區情境關卡資料
+           ========================================================================== */
+        const characters = [
+            { id: 'neighbor', name: '熱心鄰居', avatar: '🏠', desc: '關懷巷弄鄰里、及時通報' },
+            { id: 'student', name: '正義學生', avatar: '🎒', desc: '尊重身體界線、防範網暴' },
+            { id: 'social_worker', name: '溫暖社工', avatar: '💝', desc: '精通保護專線、陪伴支持' },
+            { id: 'elder', name: '智慧長輩', avatar: '🌿', desc: '暖心傾聽開導、守護老小' }
+        ];
+
+        const scenarios = [
+            {
+                id: 1,
+                category: '身體自主權與界線',
+                location: '社區活動中心・假日聚會',
+                illustration: '🧸',
+                title: '不舒服的擁抱，我可以說不嗎？',
+                story: '假日社區聚會時，一位不太熟識的遠房親戚看到小宇，熱情地伸手想強行抱住他並捏臉頰。小宇往後退了一步覺得很不自在，旁邊卻有人笑說：「長輩喜歡你才抱你，不要這麼小氣嘛！」',
+                thought: '無論對方是誰，只要讓人感到不舒服的觸碰，都應該被尊重！',
+                options: [
+                    {
+                        text: '溫和堅定地幫小宇解圍：「每個人都有身體界線，小宇現在不想抱抱，我們用揮手打招呼就好！」',
+                        isCorrect: true,
+                        feedbackTitle: '太棒了！你成功守護了身體自主權！',
+                        feedback: '即使是親戚或長輩，也不應該強迫孩子或任何人接受不喜歡的肢體接觸。替孩子發聲並示範「用揮手代替擁抱」，能讓孩子知道自己的感受是被重視的。',
+                        tip: '身體紅綠燈：泳衣遮住的部位是絕對隱私處，而任何讓人感到不舒服的觸碰，都有權大聲說「不」！'
+                    },
+                    {
+                        text: '勸小宇忍耐一下：「沒關係啦，給大人抱一下很快就過去了，免得長輩沒面子。」',
+                        isCorrect: false,
+                        feedbackTitle: '再想一想喔！忍耐可能會模糊身體界線',
+                        feedback: '如果要求孩子為了「大人的面子」而忍受不舒服的觸碰，會讓孩子誤以為「自己的身體感受不重要」，未來遇到更嚴重的侵犯時也可能不敢拒絕或求助。',
+                        tip: '尊重孩子的「不要」，就是教導他們建立自我保護的第一道防線。'
+                    },
+                    {
+                        text: '當場大聲指責對方是壞人，並把小宇拉走不准他跟任何人說話。',
+                        isCorrect: false,
+                        feedbackTitle: '出發點是保護，但可以用更平和堅定的方式',
+                        feedback: '過度激烈的衝突可能會嚇到孩子。用平和、明確的態度表達尊重界線，既能保護孩子，也能讓周圍的人學習正確觀念。',
+                        tip: '溫和而堅定的拒絕，是最有力量且安全的溝通方式。'
+                    }
+                ]
+            },
+            {
+                id: 2,
+                category: '精神冷暴力與言語貶低',
+                location: '社區大樓・電梯口',
+                illustration: '💬',
+                title: '看不見傷口的冷暴力與貶低',
+                story: '你在電梯口遇到鄰居小美，她看起來非常憔悴。聊了幾句後，小美低聲說：「我先生從來沒打過我，但他每天罵我沒用、蠢得像豬，還威脅我如果敢回娘家就讓我永遠見不到小孩……這樣算家暴嗎？」',
+                thought: '家暴一定要有皮肉傷才算嗎？長期精神折磨對心靈的傷害非常深！',
+                options: [
+                    {
+                        text: '安慰小美並告訴她：「沒有動手也是家暴！長期的言語羞辱、威脅恐嚇屬於『精神暴力』，妳可以打 113 尋求協助。」',
+                        isCorrect: true,
+                        feedbackTitle: '完全正確！精神暴力也是家暴的一種！',
+                        feedback: '根據《家庭暴力防治法》，家庭暴力包含身體、精神及經濟上的騷擾與控制。長期貶低人格、孤立社交或以孩子作為威脅籌碼，都已構成精神家暴，被害人同樣可以聲請保護令！',
+                        tip: '精神暴力常讓人陷入自我懷疑，適時給予肯定並鼓勵撥打 113 諮詢非常重要。'
+                    },
+                    {
+                        text: '安慰她：「夫妻床頭吵床尾和，既然他沒有動手打人，忍一忍就沒事了。」',
+                        isCorrect: false,
+                        feedbackTitle: '別忽略了心靈的傷口喔！',
+                        feedback: '許多受暴者因為「沒有外傷」而遲遲不敢求助，但長期的精神虐待會導致嚴重的焦慮、憂鬱甚至創傷後壓力症候群，絕對不是單純的夫妻拌嘴。',
+                        tip: '暴力不會因為忍耐而停止，及早向外尋求專業社工諮詢，才能找到安全出口。'
+                    },
+                    {
+                        text: '建議她：「那妳下次也用更難聽的話罵回去，氣勢不能輸！」',
+                        isCorrect: false,
+                        feedbackTitle: '小心！以暴制暴可能引發更危險的衝突',
+                        feedback: '在權力不對等的關係中，正面激怒施暴者往往會讓衝突急劇升溫，甚至演變成肢體危險。保持冷靜、私下蒐證並聯繫專業機構才是安全之道。',
+                        tip: '遇到言語威脅時，優先確保人身安全，並善用 113 保護專線討論安全計畫。'
+                    }
+                ]
+            },
+            {
+                id: 3,
+                category: '經濟控制',
+                location: '社區咖啡廳・午後時光',
+                illustration: '💳',
+                title: '被沒收提款卡與身份證的困境',
+                story: '好友阿華約你在咖啡廳見面，連一杯 60 元的飲料都不敢點。她難過地說：「自從辭職在家帶小孩後，伴侶把我的存摺、提款卡甚至身份證都鎖起來，每天只給我 100 元買菜，連買衛生棉都要寫清單報備、被罵浪費……」',
+                thought: '透過控制金錢讓人失去獨立生活與逃離的能力，這是很常見的控制手段！',
+                options: [
+                    {
+                        text: '私下借她現金應急，並告訴她：「這是『經濟控制』，屬於家暴範疇，我們一起打 113 諮詢如何拿回證件與聲請保護令。」',
+                        isCorrect: true,
+                        feedbackTitle: '太暖心了！你識破了「經濟控制」的陷阱！',
+                        feedback: '不給予基本生活費、強行扣留身份證件與存摺、禁止工作，都是《家庭暴力防治法》所涵蓋的「經濟暴力」。法院核發的保護令也可以命相對人交付身份證件與生活必需品！',
+                        tip: '經濟控制的目的往往是切斷被害人的經濟後援，協助連結社福資源能幫她重拾自主權。'
+                    },
+                    {
+                        text: '覺得這是他們家的理財方式：「畢竟現在只有伴侶在賺錢，省一點也是為了家庭好。」',
+                        isCorrect: false,
+                        feedbackTitle: '再仔細看看！這已經超出合理理財的界線囉',
+                        feedback: '健康的家庭理財是雙方平等溝通；但扣留證件、連基本生理用品都要羞辱控制，已經嚴重剝奪個人尊嚴與生存自由，是典型的經濟暴力。',
+                        tip: '家務勞動與育兒同樣具有高度價值，任何一方都不應該被剝奪基本生活尊嚴。'
+                    },
+                    {
+                        text: '直接打電話給阿華的伴侶，在電話裡大罵他太小氣。',
+                        isCorrect: false,
+                        feedbackTitle: '等等！這樣可能會讓阿華回家後處境更危險',
+                        feedback: '在沒有安全計畫的情況下直接刺激施暴者，施暴者可能會把怒氣發洩在阿華身上，甚至沒收她的手機斷絕聯繫。陪伴阿華先與 113 社工討論安全策略最穩妥。',
+                        tip: '幫助受暴親友時，「尊重當事人步調」與「不激怒施暴者」是兩大安全原則。'
+                    }
+                ]
+            },
+            {
+                id: 4,
+                category: '數位性別暴力',
+                location: '社區圖書館・自習區',
+                illustration: '📱',
+                title: '網路交友索取私密照的危機',
+                story: '國中生小安在網路上認識了一位網友，對方每天甜言蜜語，今天突然傳訊息說：「如果妳真的信任我、喜歡我，就拍一張沒穿衣服的照片給我看，我保證看過就刪掉，絕對不會外流！」小安很猶豫地問你的意見。',
+                thought: '網路世界一旦按下傳送鍵，照片就不再受自己控制了！',
+                options: [
+                    {
+                        text: '堅定提醒小安：「千萬不要拍也不要傳！真正尊重妳的人不會用感情勒索要私密照，保留對話紀錄並封鎖對方。」',
+                        isCorrect: true,
+                        feedbackTitle: '守護成功！完美防範數位性別暴力！',
+                        feedback: '「不拍、不傳、不留、不轉傳」是保護自己的最高原則。許多數位性暴力案件都是從「保證會刪掉」開始，一旦外流不僅造成巨大心理創傷，還可能面臨勒索。',
+                        tip: '若不幸發生私密影像遭散布，請務必「截圖保留證據」，並立即向「性影像處理中心」或撥打 113、110 求助下架與提告！'
+                    },
+                    {
+                        text: '告訴小安：「只要照片不要拍到臉，應該就不會被認出來，傳一張沒關係。」',
+                        isCorrect: false,
+                        feedbackTitle: '非常危險！不露臉一樣會造成傷害與風險',
+                        feedback: '即使沒有拍到臉，背景細節、身體特徵或帳號資訊都可能被肉搜，且對方一旦握有照片，往往會得寸進尺要求更多照片或金錢勒索。',
+                        tip: '兒少性私密影像即使自願拍攝，在法律上也受《兒童及少年性剝削防制條例》嚴格保護，任何人都不得索取或持有！'
+                    },
+                    {
+                        text: '責罵小安：「妳怎麼這麼隨便跟網友聊天！我要把妳的手機沒收！」',
+                        isCorrect: false,
+                        feedbackTitle: '指責與沒收手機，會讓孩子不敢再向大人求助',
+                        feedback: '青少年願意主動詢問大人是非常寶貴的信任。如果用責罵回應，未來孩子若真的遭遇網路威脅，就會因為害怕被罵而獨自承受。',
+                        tip: '用傾聽代替責備，陪伴孩子辨識網路陷阱，才是最有效的保護傘。'
+                    }
+                ]
+            },
+            {
+                id: 5,
+                category: '跟蹤騷擾防制法',
+                location: '社區超商・晚間回家路上',
+                illustration: '👣',
+                title: '死纏爛打不是浪漫，是跟蹤騷擾！',
+                story: '社區麵包店的店員小雅明確拒絕了一位顧客的追求後，對方卻每天在她下班時躲在對街盯梢、不斷傳送上百則訊息，甚至在她的機車上放禮物寫著「我知道妳住哪裡，妳逃不掉的」。小雅嚇得不敢回家。',
+                thought: '違反意願、反覆持續的監視與糾纏，已經觸犯《跟蹤騷擾防制法》了！',
+                options: [
+                    {
+                        text: '陪小雅待在明亮的超商內，協助她保留訊息與監視器畫面，並立即撥打 110 報警依《跟騷法》聲請書面告誡與保護令。',
+                        isCorrect: true,
+                        feedbackTitle: '行動非常專業且安全！《跟騷法》就是最佳後盾！',
+                        feedback: '台灣《跟蹤騷擾防制法》明定，與性或性別有關、違反意願且反覆持續的監視、尾隨、盯梢或通訊騷擾，使人心生畏怖，即屬犯罪行為！警方可核發書面告誡，情節嚴重還可聲請保護令甚至預防性羈押。',
+                        tip: '遇到跟蹤時，切勿直接走進暗巷或直接回家暴露住處，應前往超商、派出所等明亮人多處求助。'
+                    },
+                    {
+                        text: '笑著對小雅說：「對方這麼癡情，俗話說烈女怕纏郎，妳就給他一個機會交往看看吧！」',
+                        isCorrect: false,
+                        feedbackTitle: '千萬別把控制與恐嚇誤認為浪漫！',
+                        feedback: '真正的喜歡是尊重對方的意願與空間；無視拒絕、監視行蹤與言語威脅，是高度危險的「恐怖情人」徵兆，絕對不是浪漫！',
+                        tip: '「拒絕就是拒絕」，沒有任何追求行為可以凌駕於他人的安全感與自由之上。'
+                    },
+                    {
+                        text: '叫小雅自己一個人走過去找對方把話說清楚，順便把禮物丟還給他。',
+                        isCorrect: false,
+                        feedbackTitle: '太危險了！切勿單獨與跟騷者正面衝突',
+                        feedback: '跟騷者往往情緒不穩或具有強烈控制欲，單獨接觸或當面激怒對方可能引發暴力攻擊。保留證據交由警方處理才是最安全的做法。',
+                        tip: '保全證據口訣：截圖訊息、記下時間地點、尋找路口監視器，交給警方依法處理。'
+                    }
+                ]
+            },
+            {
+                id: 6,
+                category: '鄰里兒少保護通報',
+                location: '公寓樓梯間・傍晚時分',
+                illustration: '🏢',
+                title: '隔壁傳來劇烈碰撞與孩子哭喊聲',
+                story: '傍晚你經過三樓鄰居家門口，突然聽到屋內傳來大人暴怒咆哮、摔東西的巨響，接著傳出年幼孩子淒厲的哭喊：「爸爸不要打了！好痛！」聲音持續了好幾分鐘都沒有停下來。',
+                thought: '家暴不是「別人的家務事」！孩子現在可能正面臨嚴重的生命危險！',
+                options: [
+                    {
+                        text: '不在門口硬碰硬，立即退到安全處撥打 110 報警（緊急救援）並通報 113 保護專線，清楚說明地址與聽到的狀況。',
+                        isCorrect: true,
+                        feedbackTitle: '你做了一件救命的大好事！這就是「雞婆救一命」！',
+                        feedback: '當聽到疑似兒少受虐或家暴正在發生時，立即撥打 110 讓警方第一時間到場制止危險最為關鍵！通報人的身分在法律上絕對保密，不用擔心被報復。',
+                        tip: '「法入家門」早已是現代共識，兒少沒有能力自我保護，鄰里適時的通報就是他們唯一的求救訊號。'
+                    },
+                    {
+                        text: '心想：「清官難斷家務事，人家在管教小孩，我一個外人不要多管閒事。」然後直接回家關門。',
+                        isCorrect: false,
+                        feedbackTitle: '別讓冷漠錯過了救援的黃金時間！',
+                        feedback: '許多令人心痛的兒虐悲劇，往往就發生在「大家以為只是在管教小孩」的沉默中。寧可多一分警覺確認安全，也不要事後遺憾。',
+                        tip: '就算警方到場後發現只是虛驚一場，通報人也不會有任何責任；但若真的發生受虐，你的一通電話就救了一個孩子！'
+                    },
+                    {
+                        text: '自己一個人用力拍打鄰居大門大喊：「你們再打我就要報警了！」',
+                        isCorrect: false,
+                        feedbackTitle: '勇氣可嘉，但要注意自身安全與策略！',
+                        feedback: '在門外大喊可能會讓屋內的施暴者情緒失控，轉而對孩子下手或出來攻擊你。低調、迅速撥打 110 讓受過訓練的員警到場處理才是最安全的。',
+                        tip: '保護他人的同時，也要先確保通報者自身的安全喔！'
+                    }
+                ]
+            },
+            {
+                id: 7,
+                category: '目睹家庭暴力兒少關懷',
+                location: '社區公園・涼亭旁',
+                illustration: '🪁',
+                title: '躲在公園不敢回家的目睹兒少',
+                story: '天色已暗，你發現讀國小的鄰居小傑獨自縮在公園涼亭發抖。關心之下，小傑哭著說：「爸爸媽媽又在家裡吵架摔東西了，我好害怕，是不是因為我這次考不好他們才吵架？」',
+                thought: '目睹家庭暴力的孩子，常會把大人的衝突歸咎到自己身上，產生深深的罪惡感！',
+                options: [
+                    {
+                        text: '溫柔地陪伴小傑在安全明亮處，堅定地告訴他：「大人吵架絕對不是你的錯！你沒有做錯任何事。」並協助聯繫 113 或學校輔導室介入。',
+                        isCorrect: true,
+                        feedbackTitle: '好溫暖的回應！這句話會成為小傑一生的力量！',
+                        feedback: '在《家庭暴力防治法》中，「目睹家庭暴力之兒童及少年」也是法定的保護對象！孩子看到父母衝突時常會自責，明確告訴他「這不是你的錯」，並連結社工與學校輔導資源，能有效減輕孩子的創傷。',
+                        tip: '目睹家暴對孩子心理發展的影響不亞於直接受虐，及早給予心理支持與安全感至關重要。'
+                    },
+                    {
+                        text: '安慰他說：「那你下次考試認真一點考 100 分，爸爸媽媽就不會吵架了。」',
+                        isCorrect: false,
+                        feedbackTitle: '小心！這會加深孩子的自責與壓力',
+                        feedback: '大人之間的暴力與情緒失控，責任完全在施暴者身上，與孩子的成績無關。若讓孩子以為「只要我夠乖就能阻止家暴」，會讓孩子背負無法承受的重擔。',
+                        tip: '永遠要讓目睹家暴的孩子知道：大人的問題大人自己負責，孩子只需要安心長大。'
+                    },
+                    {
+                        text: '直接牽著小傑送回正在激烈衝突的家中，敲門叫他爸媽出來把孩子領回去。',
+                        isCorrect: false,
+                        feedbackTitle: '先確認家裡是否安全再行動！',
+                        feedback: '如果家中正在發生暴力衝突，把孩子送回去等於把孩子推回危險現場。應該先將孩子安置在安全場所，並通報 113 或 110 確認家庭安全狀況。',
+                        tip: '安全永遠是第一順位！'
+                    }
+                ]
+            },
+            {
+                id: 8,
+                category: '老人保護與疏忽照顧',
+                location: '老街巷弄・長輩家門口',
+                illustration: '🍵',
+                title: '被反鎖在陽台且許久未進食的長輩',
+                story: '你經過巷口王爺爺家，發現行動不便的王爺爺穿著單薄衣服被反鎖在陽台，看起來又冷又餓。爺爺虛弱地說，同住的親人這幾天經常把他關在陽台不給飯吃，還拿走了他的老人年金。',
+                thought: '長輩因失能或依賴家人，往往不敢向外求救，更需要社區鄰里的主動關懷！',
+                options: [
+                    {
+                        text: '先遞給爺爺溫水與保暖衣物，立即通報 113 保護專線（或 110 警消協助開門救援），讓社工與長照單位介入評估保護。',
+                        isCorrect: true,
+                        feedbackTitle: '感謝你的細心與善心！你拯救了一位受苦的長輩！',
+                        feedback: '「老人保護」也是家庭暴力防治的重要一環！除了肢體毆打，對無自救能力的長輩「疏忽照顧」（不給飯吃、不給就醫、限制行動）以及「財務剝削」，都屬於違法行為，政府有緊急安置與保護機制。',
+                        tip: '多一句問候、多看一眼，就能讓社區長輩活得更有尊嚴與安全。'
+                    },
+                    {
+                        text: '覺得家家有本難念的經：「照顧老人家本來就很辛苦，他家人可能只是工作太忙忘記了。」',
+                        isCorrect: false,
+                        feedbackTitle: '照顧壓力需要協助，但不能合理化疏忽與虐待！',
+                        feedback: '照顧者若真的有壓力，可以撥打「1966 長照專線」尋求喘息服務；但把長輩反鎖挨餓並侵占年金，已經嚴重危及長輩生命安全，必須立即通報 113 介入！',
+                        tip: '通報 113 不只是保護長輩，社工也會評估家庭照顧壓力，引進長照資源幫助整個家庭。'
+                    },
+                    {
+                        text: '把爺爺的樣子拍照上傳到社區臉書社團公審他的家人。',
+                        isCorrect: false,
+                        feedbackTitle: '千萬不要公審！這樣會侵害長輩隱私也可能惹怒家人',
+                        feedback: '在網路上公開長輩受苦的照片不僅違反個人隱私與尊嚴，還可能激怒同住親人，導致長輩遭受更嚴重的報復。直接通報 113 或 110 才是真正能幫到爺爺的方法。',
+                        tip: '保護弱勢時，維護當事人的尊嚴與隱私同樣重要。'
+                    }
+                ]
+            },
+            {
+                id: 9,
+                category: '性侵害迷思破解',
+                location: '社區交誼廳・新聞討論角',
+                illustration: '🛡️',
+                title: '打破「檢討被害人」的錯誤迷思',
+                story: '社區交誼廳的電視正在播報一則性侵害新聞，旁邊有人議論紛紛：「那個女生晚上穿那麼少還跟朋友去喝酒，難怪會出事，自己也要負一半責任吧！」聽到這種說法，你決定開口分享正確的觀念。',
+                thought: '無論穿著、時間、地點或是否飲酒，沒有經過「同意」的性接觸就是性侵害！',
+                options: [
+                    {
+                        text: '溫和堅定地澄清：「穿著清涼或喝酒都不是性侵害的原因！唯有在清醒、自願情況下的『積極同意』才是同意，錯永遠在加害人身上。」',
+                        isCorrect: true,
+                        feedbackTitle: '說得太好了！你成功打破了性侵害迷思！',
+                        feedback: '「檢討被害人」會讓許多性侵害倖存者因為害怕被指責而沉默不敢求助。任何人都有穿衣自由與社交自由；在對方醉酒、昏迷或說「不」的情況下發生性行為，就是百分之百的性侵害犯罪！',
+                        tip: '記住「積極同意（Only Yes Means Yes）」原則：沒有明確說好、或是猶豫沉默，都不代表同意！'
+                    },
+                    {
+                        text: '附和說：「對啊，所以女生晚上最好都不要出門，穿得越保守越安全。」',
+                        isCorrect: false,
+                        feedbackTitle: '再想想看！統計顯示多數性侵害其實發生在熟人之間',
+                        feedback: '許多性侵害案件發生在白天、家中或熟識的人之間，與穿著暴露或夜歸並無直接因果關係。要求被害人自我限縮自由，反而模糊了加害人應負的法律責任。',
+                        tip: '我們該教導的是「尊重他人身體界線」，而不是限制人們正常生活的自由。'
+                    },
+                    {
+                        text: '覺得無所謂：「反正新聞看看就好，跟我們一般人沒有關係。」',
+                        isCorrect: false,
+                        feedbackTitle: '友善的社會氛圍，需要每個人一起建立！',
+                        feedback: '當社區裡有越來越多人願意為正確觀念發聲，萬一哪天我們身邊的親友遭遇不幸時，他們才敢放心向我們傾訴、獲得支持。',
+                        tip: '每一句同理與支持，都能接住受傷的靈魂。'
+                    }
+                ]
+            },
+            {
+                id: 10,
+                category: '緊急應變與驗傷保全證據',
+                location: '社區警衛室・最終守護站',
+                illustration: '🏥',
+                title: '遭受暴力或侵害後的黃金應變步驟',
+                story: '最後一站，一位神色慌張的居民跑進社區警衛室求救，表示剛在家中遭到伴侶嚴重毆打，現在好不容易趁隙跑出來，不知道接下來該怎麼辦才好。身為守護者，你會如何引導他完成最完整的自我保護？',
+                thought: '逃離現場只是第一步，接下來「報警、驗傷、保全證據、聲請保護令」缺一不可！',
+                options: [
+                    {
+                        text: '先確認他待在安全的警衛室，協助撥打 110 報警與 113 專線，並提醒他儘速前往醫院「驗傷開立診斷證明」、拍照保存傷勢與受損物品以利聲請保護令。',
+                        isCorrect: true,
+                        feedbackTitle: '滿分表現！你掌握了最完整的防暴應變流程！',
+                        feedback: '遭遇家暴或性侵害時，記住四大步驟：① 逃離現場確保安全 → ② 撥打 110 / 113 求助 → ③ 儘速就醫驗傷（開立診斷證明書，並請醫院社工協助）→ ④ 保留威脅訊息、錄音與照片，依法聲請「民事保護令」！',
+                        tip: '若為性侵害案件，請儘量不要先洗澡、刷牙或換洗衣物，直接前往責任醫院驗傷採證，能大幅提升證據力！'
+                    },
+                    {
+                        text: '叫他先回家洗個熱水澡睡一覺，等過幾天傷口消腫一點再說。',
+                        isCorrect: false,
+                        feedbackTitle: '千萬不要先回家或延誤驗傷！',
+                        feedback: '立刻回家可能再次遭遇施暴者攻擊；而延誤就醫會讓傷勢消退，導致未來聲請保護令或提告時缺乏關鍵的醫療證據。',
+                        tip: '第一時間就醫驗傷，不僅能治療身體傷痛，更是法律上最有力的保護證據！'
+                    },
+                    {
+                        text: '叫他自己去藥局買藥膏擦一擦就好，去醫院掛急診太麻煩了。',
+                        isCorrect: false,
+                        feedbackTitle: '自行擦藥不會留下正式醫療紀錄喔！',
+                        feedback: '自行購買成藥無法開立具有法律效力的「驗傷診斷證明書」。全台各大醫院急診室都有設置家暴及性侵害防治一站式服務，能提供隱密且專業的協助。',
+                        tip: '去醫院驗傷時，記得向醫護人員說明是「遭受家庭暴力」，醫院會主動通報社工提供後續協助。'
+                    }
+                ]
+            }
+        ];
+
+        /* ==========================================================================
+           4. 遊戲狀態與畫面控制邏輯
+           ========================================================================== */
+        let selectedChar = characters[0];
+        let currentIndex = 0;
+        let score = 0;
+        let firstTryCorrectCount = 0;
+        let currentQuestionAttempted = false;
+
+        window.onload = function () {
+            setupMobilePWA();
+            renderCharacterGrid();
+        };
+
+        function renderCharacterGrid() {
+            const grid = document.getElementById('character-grid');
+            grid.innerHTML = '';
+
+            characters.forEach((char) => {
+                const isSelected = char.id === selectedChar.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `rounded-2xl p-2.5 sm:p-3 border-2 transition-all text-left flex items-center gap-2.5 min-h-[72px] ${
+                    isSelected
+                        ? 'border-orange-500 bg-orange-50 shadow-xs'
+                        : 'border-gray-200 bg-white active:border-orange-400 active:bg-orange-50/40'
+                }`;
+                btn.onclick = () => {
+                    triggerHaptic('light');
+                    playTone('click');
+                    selectedChar = char;
+                    renderCharacterGrid();
+                };
+
+                btn.innerHTML = `
+                    <div class="w-11 h-11 rounded-xl ${isSelected ? 'bg-orange-200/80' : 'bg-gray-100'} flex items-center justify-center text-2xl shrink-0">
+                        ${char.avatar}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-black text-gray-900 text-xs sm:text-sm truncate">${char.name}</span>
+                            ${isSelected ? '<span class="text-orange-600 text-xs font-black">✔</span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-gray-500 leading-tight mt-0.5 line-clamp-2">${char.desc}</p>
+                    </div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function switchScreen(screenId) {
+            ['screen-start', 'screen-game', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startGame() {
+            triggerHaptic('light');
+            playTone('click');
+            currentIndex = 0;
+            score = 0;
+            firstTryCorrectCount = 0;
+            currentQuestionAttempted = false;
+
+            const pill = document.getElementById('header-score-pill');
+            pill.classList.remove('hidden');
+            pill.classList.add('flex');
+            document.getElementById('score-display').textContent = score;
+
+            document.getElementById('player-badge-avatar').textContent = selectedChar.avatar;
+            document.getElementById('player-badge-name').textContent = selectedChar.name;
+            document.getElementById('total-q-num').textContent = scenarios.length;
+
+            switchScreen('screen-game');
+            loadScenario(currentIndex);
+        }
+
+        function loadScenario(index) {
+            const item = scenarios[index];
+            currentQuestionAttempted = false;
+
+            document.getElementById('current-q-num').textContent = index + 1;
+            document.getElementById('stage-category').textContent = item.category;
+            document.getElementById('progress-bar').style.width = `${((index + 1) / scenarios.length) * 100}%`;
+
+            document.getElementById('scene-illustration').textContent = item.illustration;
+            document.getElementById('scene-location').textContent = item.location;
+            document.getElementById('scene-title').textContent = item.title;
+            document.getElementById('scene-story').textContent = item.story;
+            document.getElementById('player-thought').textContent = `${selectedChar.name}心想：「${item.thought}」`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            const shuffled = [...item.options].sort(() => Math.random() - 0.5);
+            const labels = ['A', 'B', 'C'];
+
+            shuffled.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'choice-btn w-full text-left bg-white p-3.5 sm:p-4 rounded-2xl flex items-start gap-3 shadow-2xs group';
+                btn.onclick = () => handleOptionSelect(opt);
+
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-orange-100 group-active:bg-orange-600 group-active:text-white text-orange-800 font-black flex items-center justify-center shrink-0 text-xs mt-0.5">
+                        ${labels[idx]}
+                    </span>
+                    <span class="text-gray-800 font-medium text-sm sm:text-base leading-relaxed">
+                        ${opt.text}
+                    </span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function handleOptionSelect(option) {
+            const modal = document.getElementById('feedback-modal');
+            const modalIcon = document.getElementById('modal-icon');
+            const modalBadge = document.getElementById('modal-badge');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBodyBox = document.getElementById('modal-body-box');
+            const modalActions = document.getElementById('modal-actions');
+
+            document.getElementById('modal-explanation').textContent = option.feedback;
+            document.getElementById('modal-tip').textContent = option.tip;
+
+            if (option.isCorrect) {
+                triggerHaptic('success');
+                playTone('correct');
+
+                if (!currentQuestionAttempted) {
+                    score += 10;
+                    firstTryCorrectCount += 1;
+                } else {
+                    score += 6;
+                }
+                document.getElementById('score-display').textContent = score;
+
+                modalIcon.className = 'w-12 h-12 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-2xl shrink-0';
+                modalIcon.textContent = '🌟';
+                modalBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800';
+                modalBadge.textContent = !currentQuestionAttempted ? '一次守護成功！+10 分' : '修正觀念成功！+6 分';
+                modalTitle.textContent = option.feedbackTitle;
+                modalBodyBox.className = 'rounded-2xl p-4 mb-4 text-sm leading-relaxed bg-teal-50/90 border border-teal-200';
+
+                const isLast = currentIndex === scenarios.length - 1;
+                modalActions.innerHTML = `
+                    <button type="button" onclick="nextStep()" class="cta-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-500 text-white font-black text-base flex items-center justify-center">
+                        ${isLast ? '查看我的守護勳章 🏆' : '前往下一關冒險 ➡️'}
+                    </button>
+                `;
+            } else {
+                triggerHaptic('gentle');
+                playTone('gentle');
+                currentQuestionAttempted = true;
+
+                modalIcon.className = 'w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center text-2xl shrink-0';
+                modalIcon.textContent = '💡';
+                modalBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800';
+                modalBadge.textContent = '暖心提醒・換個角度想一想';
+                modalTitle.textContent = option.feedbackTitle;
+                modalBodyBox.className = 'rounded-2xl p-4 mb-4 text-sm leading-relaxed bg-orange-50/95 border border-orange-200';
+
+                const isLast = currentIndex === scenarios.length - 1;
+                modalActions.innerHTML = `
+                    <button type="button" onclick="closeFeedbackModal()" class="cta-btn flex-1 py-3.5 rounded-2xl bg-orange-600 text-white font-black text-base flex items-center justify-center">
+                        🔄 重新思考這題
+                    </button>
+                    <button type="button" onclick="nextStep()" class="min-h-[48px] py-3 px-4 rounded-2xl bg-gray-100 active:bg-gray-200 text-gray-600 font-bold text-sm flex items-center justify-center">
+                        ${isLast ? '直接看結算' : '略過前進'}
+                    </button>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeFeedbackModal() {
+            triggerHaptic('light');
+            playTone('click');
+            document.getElementById('feedback-modal').classList.add('hidden');
+        }
+
+        function nextStep() {
+            triggerHaptic('light');
+            playTone('click');
+            document.getElementById('feedback-modal').classList.add('hidden');
+
+            if (currentIndex < scenarios.length - 1) {
+                currentIndex += 1;
+                loadScenario(currentIndex);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResultScreen();
+            }
+        }
+
+        function showResultScreen() {
+            triggerHaptic('success');
+            playTone('win');
+            switchScreen('screen-result');
+
+            const accuracy = Math.round((firstTryCorrectCount / scenarios.length) * 100);
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('first-try-rate').textContent = `${accuracy}%`;
+
+            const medalIcon = document.getElementById('result-medal-icon');
+            const resultTitle = document.getElementById('result-title');
+            const resultMessage = document.getElementById('result-message');
+
+            if (score >= 90) {
+                medalIcon.textContent = '👑';
+                resultTitle.textContent = '社區守護神';
+                resultMessage.textContent = `太厲害了！${selectedChar.avatar} ${selectedChar.name}展現了滿分的防暴敏銳度與同理心，是社區鄰里最值得信賴的溫暖後盾！`;
+            } else if (score >= 70) {
+                medalIcon.textContent = '🛡️';
+                resultTitle.textContent = '防暴領航員';
+                resultMessage.textContent = `表現非常棒！${selectedChar.avatar} ${selectedChar.name}已經掌握了重要的家庭暴力與性侵害防治觀念，持續把溫暖帶進日常生活中吧！`;
+            } else {
+                medalIcon.textContent = '🌱';
+                resultTitle.textContent = '溫暖行動家';
+                resultMessage.textContent = `謝謝 ${selectedChar.avatar} ${selectedChar.name}完成了整趟社區冒險！每一次的練習都讓我們離「暴力零容忍」更進一步！`;
+            }
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function confirmReturnHome() {
+            const gameVisible = !document.getElementById('screen-game').classList.contains('hidden');
+            if (gameVisible) {
+                triggerHaptic('light');
+                playTone('click');
+                document.getElementById('confirm-home-modal').classList.remove('hidden');
+            } else {
+                goHomeConfirmed();
+            }
+        }
+
+        function closeConfirmHome() {
+            triggerHaptic('light');
+            playTone('click');
+            document.getElementById('confirm-home-modal').classList.add('hidden');
+        }
+
+        function goHomeConfirmed() {
+            triggerHaptic('light');
+            playTone('click');
+            document.getElementById('confirm-home-modal').classList.add('hidden');
+            document.getElementById('feedback-modal').classList.add('hidden');
+            document.getElementById('header-score-pill').classList.add('hidden');
+            switchScreen('screen-start');
+        }
+
+        function promptCall(number, title, desc) {
+            triggerHaptic('light');
+            playTone('click');
+            document.getElementById('call-modal-title').textContent = `撥打 ${title}`;
+            document.getElementById('call-modal-desc').textContent = desc;
+            document.getElementById('call-modal-link').href = `tel:${number}`;
+            document.getElementById('call-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeCallModal() {
+            document.getElementById('call-confirm-modal').classList.add('hidden');
+        }
+
+        function fallbackCopyText(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.top = '0';
+            textarea.style.left = '0';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+
+            try {
+                if (document.execCommand('copy')) {
+                    showToast(successMsg);
+                } else {
+                    showToast('複製失敗，請手動複製網址分享');
+                }
+            } catch (err) {
+                showToast('複製失敗，請手動複製網址分享');
+            }
+
+            document.body.removeChild(textarea);
+        }
+
+        function copyScoreSummary() {
+            triggerHaptic('light');
+            playTone('click');
+            const title = document.getElementById('result-title').textContent;
+            const accuracy = document.getElementById('first-try-rate').textContent;
+            const url = window.location.href;
+            const summary =
+`🛡️ 我在《守護者聯盟：溫暖社區大冒險》化身【${selectedChar.avatar} ${selectedChar.name}】，獲得稱號【${title}】（守護力 ${score} 分・一次答對率 ${accuracy}）！
+一起學習身體自主權與防暴知識，發現疑似家暴或性侵害，請撥打 113 保護專線或 110 報警！❤️
+👉 立即挑戰：${url}`;
+
+            fallbackCopyText(summary, '已複製成績！快貼到 LINE 群組分享吧！');
+        }
+
+        async function shareGameLink() {
+            triggerHaptic('light');
+            playTone('click');
+            const url = window.location.href;
+            const shareData = {
+                title: '守護者聯盟：溫暖社區大冒險',
+                text: '🛡️ 邀請你一起玩全年齡防暴情境問答 App《防暴大冒險》！守護自己也關心鄰里！❤️',
+                url: url
+            };
+
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                    showToast('感謝你的分享，一起守護社區！❤️');
+                } catch (err) {
+                    if (err && err.name !== 'AbortError') {
+                        fallbackCopyText(url, '遊戲網址已複製，快傳給親朋好友吧！');
+                    }
+                }
+            } else {
+                fallbackCopyText(url, '遊戲網址已複製，快傳給親朋好友吧！');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
