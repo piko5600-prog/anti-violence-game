@@ -16,9 +16,9 @@
     <meta name="format-detection" content="telephone=no">
 
     <!-- 動態生成的 App 桌面圖示與 Web App Manifest 佔位 -->
-    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
-    <link id="favicon-link" rel="icon" type="image/png" href="">
-    <link id="pwa-manifest-link" rel="manifest" href="">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="icon.svg">
+    <link id="favicon-link" rel="icon" type="image/svg+xml" href="icon.svg">
+    <link id="pwa-manifest-link" rel="manifest" href="manifest.webmanifest">
 
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -766,58 +766,12 @@
         });
 
         function setupMobilePWA() {
+            // 實體 PWA：manifest.webmanifest + sw.js（離線安裝）
             try {
-                const canvas = document.createElement('canvas');
-                canvas.width = 512;
-                canvas.height = 512;
-                const ctx = canvas.getContext('2d');
-                if (ctx) {
-                    const grad = ctx.createLinearGradient(0, 0, 512, 512);
-                    grad.addColorStop(0, '#EA580C');
-                    grad.addColorStop(1, '#F59E0B');
-                    ctx.fillStyle = grad;
-                    ctx.fillRect(0, 0, 512, 512);
-
-                    ctx.fillStyle = '#FFF7ED';
-                    ctx.beginPath();
-                    ctx.moveTo(256, 86);
-                    ctx.lineTo(396, 138);
-                    ctx.lineTo(396, 258);
-                    ctx.quadraticCurveTo(396, 366, 256, 428);
-                    ctx.quadraticCurveTo(116, 366, 116, 258);
-                    ctx.lineTo(116, 138);
-                    ctx.closePath();
-                    ctx.fill();
-
-                    ctx.fillStyle = '#EA580C';
-                    ctx.beginPath();
-                    ctx.moveTo(256, 324);
-                    ctx.bezierCurveTo(182, 272, 184, 198, 228, 198);
-                    ctx.bezierCurveTo(246, 198, 256, 212, 256, 218);
-                    ctx.bezierCurveTo(256, 212, 266, 198, 284, 198);
-                    ctx.bezierCurveTo(328, 198, 330, 272, 256, 324);
-                    ctx.fill();
-
-                    const iconDataUrl = canvas.toDataURL('image/png');
-                    const appleIcon = document.getElementById('apple-touch-icon-link');
-                    const favIcon = document.getElementById('favicon-link');
-                    if (appleIcon) appleIcon.href = iconDataUrl;
-                    if (favIcon) favIcon.href = iconDataUrl;
-
-                    const manifestObj = {
-                        name: '守護者聯盟：溫暖社區大冒險',
-                        short_name: '防暴大冒險',
-                        start_url: window.location.href,
-                        display: 'standalone',
-                        background_color: '#FFF9F2',
-                        theme_color: '#FFF9F2',
-                        icons: [
-                            { src: iconDataUrl, sizes: '512x512', type: 'image/png' }
-                        ]
-                    };
-                    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
-                    const manifestLink = document.getElementById('pwa-manifest-link');
-                    if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+                if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+                    window.addEventListener('load', () => {
+                        navigator.serviceWorker.register('sw.js').catch(() => {});
+                    });
                 }
             } catch (e) {}
         }
