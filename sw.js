@@ -1,5 +1,5 @@
 // 守護者聯盟：溫暖社區大冒險 — 離線快取
-const CACHE_NAME = 'guardian-alliance-v5';
+const CACHE_NAME = 'guardian-alliance-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
